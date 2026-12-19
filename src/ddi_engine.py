@@ -1,13 +1,13 @@
+from __future__ import annotations
+
 from itertools import combinations
 from pathlib import Path
 import pandas as pd
 
-SEVERITY_RANK = {
-    "Major": 4,
-    "Moderate": 3,
-    "Minor": 2,
-    "reported_ungraded": 1,
-    "not_in_database": 0,
+GRADED_RANK = {
+    "Major": 3,
+    "Moderate": 2,
+    "Minor": 1,
 }
 
 ATC_SCOPE_NOTE = (
@@ -55,36 +55,80 @@ class DDIEngine:
         }
 
     def evaluate_medications(self, resolved_meds: list[dict]) -> dict:
-        salt_sources: dict[str, list[str]] = {}
-        for med in resolved_meds:
-            for salt in med.get("components", []):
+        # Map each salt to list of (med_index, brand_name)
+        salt_entries: dict[str, list[tuple[int, str]]] = {}
+        for idx, med in enumerate(resolved_meds):
+            brand = med.get("brand") or med.get("query") or f"med_{idx}"
+            for salt in set(med.get("components", [])):
                 key = salt.strip().lower()
-                salt_sources.setdefault(key, []).append(med["brand"])
+                if key:
+                    salt_entries.setdefault(key, []).append((idx, brand))
+
+        # Flag duplicate active ingredients across separate products
+        duplicate_ingredients = [
+            {
+                "ingredient": salt,
+                "brands": [brand for _, brand in entries],
+                "count": len(entries),
+            }
+            for salt, entries in sorted(salt_entries.items())
+            if len(entries) > 1
+        ]
 
         results = []
-        highest_rank = -1
-        highest_label = "no_pairs"
+        counts = {
+            "Major": 0,
+            "Moderate": 0,
+            "Minor": 0,
+            "reported_ungraded": 0,
+            "not_in_database": 0,
+        }
+        highest_graded: str | None = None
+        highest_rank = 0
 
-        for salt_a, salt_b in combinations(sorted(salt_sources.keys()), 2):
+        for salt_a, salt_b in combinations(sorted(salt_entries.keys()), 2):
+            entries_a = salt_entries[salt_a]
+            entries_b = salt_entries[salt_b]
+
+            # Skip pairs that only co-occur inside the exact same single product
+            has_cross_product_pair = any(
+                idx_a != idx_b for idx_a, _ in entries_a for idx_b, _ in entries_b
+            )
+            if not has_cross_product_pair:
+                continue
+
             outcome = self.check_pair(salt_a, salt_b)
             outcome["brands_involved"] = {
-                salt_a: salt_sources[salt_a],
-                salt_b: salt_sources[salt_b],
+                salt_a: sorted({brand for _, brand in entries_a}),
+                salt_b: sorted({brand for _, brand in entries_b}),
             }
             results.append(outcome)
 
-            rank_key = (
-                outcome["severity"]
-                if outcome["state"] == "graded"
-                else outcome["state"]
-            )
-            rank = SEVERITY_RANK.get(rank_key, 0)
-            if rank > highest_rank:
-                highest_rank = rank
-                highest_label = rank_key
+            if outcome["state"] == "graded":
+                sev = outcome["severity"]
+                counts[sev] = counts.get(sev, 0) + 1
+                rank = GRADED_RANK.get(sev, 0)
+                if rank > highest_rank:
+                    highest_rank = rank
+                    highest_graded = sev
+            else:
+                state = outcome["state"]
+                counts[state] = counts.get(state, 0) + 1
+
+        summary_parts = []
+        for label in ("Major", "Moderate", "Minor"):
+            if counts[label]:
+                summary_parts.append(f"{counts[label]} {label}")
+        if counts["reported_ungraded"]:
+            summary_parts.append(f"{counts['reported_ungraded']} reported but ungraded")
+
+        summary_text = ", ".join(summary_parts) if summary_parts else "No interactions detected"
 
         return {
-            "overall_risk": highest_label,
+            "highest_graded": highest_graded,
+            "counts": counts,
+            "summary": summary_text,
+            "duplicate_ingredients": duplicate_ingredients,
             "pair_count": len(results),
             "interactions": results,
         }

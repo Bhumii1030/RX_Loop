@@ -1,0 +1,18 @@
+﻿food_id,food_name,aliases,tags,serving_grams,co2e_per_serving
+F001,Calcium Tablet,calcium|calcium supplement|shelcal|calcimax,calcium,2,0.01
+F002,Iron Supplement,iron tablet|ferrous sulfate|ferrous ascorbate,iron,1,0.01
+F003,Antacid Suspension,antacid|gelusil|digene,antacid|magnesium|aluminum,15,0.02
+F004,Cow Milk (1 glass),milk|doodh,dairy|dairy_alone|calcium,200,0.63
+F005,Curd / Dahi,curd|dahi|yogurt,dairy|dairy_alone|calcium,150,0.47
+F006,Paneer Bhurji,paneer,dairy|calcium|meal,150,1.45
+F007,Masala Chai,chai|tea|milk tea,tea|tannins|dairy,150,0.28
+F008,Filter Coffee,coffee|black coffee,coffee|tannins,150,0.35
+F009,Dal Tadka,dal|toor dal|arhar dal,meal|high_fiber,200,0.38
+F010,Whole Wheat Roti,roti|chapati|phulka,meal|high_fiber,80,0.14
+F011,Idli with Sambar,idli|sambar,meal,220,0.41
+F012,Plain Dosa,dosa,meal,150,0.32
+F013,Vegetable Poha,poha,meal,180,0.29
+F014,Rajma Chawal,rajma|kidney beans,meal|high_fiber,300,0.64
+F015,Palak Paneer,spinach paneer,dairy|calcium|meal,220,1.35
+F016,Soybean Curry,soya|soy chunks|tofu,soy|meal,200,0.52
+F017,Calcium-Fortified Orange Juice,fortified orange juice|fortified juice,fortified_juice|calcium,200,0.36
