@@ -123,7 +123,7 @@ medigram/
 Python 3.11 or newer.
 
 ```bash
-git clone [https://github.com/Bhumii1030/Medigram.git](https://github.com/Bhumii1030/Medigram.git)
+git clone https://github.com/Bhumii1030/Medigram.git
 cd Medigram
 python -m venv .venv
 # Windows PowerShell:  .\.venv\Scripts\Activate.ps1
